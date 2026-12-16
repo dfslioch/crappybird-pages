@@ -1056,8 +1056,7 @@ function render() {
       { s: 'Catch insects to reload. Bomb cars & people for points. Never a child!', y: 200, size: 16 },
       { s: 'SPACE / tap left = flap     ↓ or X / tap right = drop', y: 240, size: 18 },
       { s: formatBest('Best:', currentBestRec()) + (settings.childsPlay ? " — Child's Play" : ''), y: 280, size: 18, color: '#8dff8d' },
-      { s: 'Press space or tap to start', y: 330, size: 22 },
-      { s: '— served from GitHub Pages —', y: 415, size: 13, color: '#5fd3ff' }
+      { s: 'Press space or tap to start', y: 330, size: 22 }
     ]);
   } else if (state === 'dead') {
     overlay([
