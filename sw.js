@@ -3,7 +3,7 @@
 // Does NOT self-skipWaiting on install -- the new worker deliberately sits in
 // "waiting" so index.html can detect it and show the "Update available"
 // button; it only takes over once that button posts {type:'skipWaiting'}.
-const CACHE = 'crappybird-v27';
+const CACHE = 'crappybird-v28';
 const SPRITE_NAMES = ['bird', 'bee', 'fly', 'dragonfly', 'moth', 'laundry', 'laundry-alt-comedy', 'car-sedan', 'car-hatch', 'car-van',
   'policecar', 'male', 'female', 'police', 'child', 'tree', 'tree2', 'rock', 'house', 'clouds'];
 const SOUND_NAMES = ['flap', 'catch', 'drop', 'drop-whistle', 'bonus-hit', 'child-hit', 'crash', 'policecar-defective-siren', 'best', 'levelup', 'ui-tap', 'update'];
