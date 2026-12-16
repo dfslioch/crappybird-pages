@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crappy Bird</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiM1ZmI4ZjIiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMywzNSkiPjxwYXRoIGQ9Ik0tMTIsMCBMLTI1LC01IEwtMjMsNSBaIiBmaWxsPSIjZDlkZGUyIi8+PGVsbGlwc2UgY3g9IjAiIGN5PSIwIiByeD0iMTYiIHJ5PSIxMSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjOWFhNGFkIiBzdHJva2Utd2lkdGg9IjEuNSIvPjxlbGxpcHNlIGN4PSItOC43IiBjeT0iLTIuOCIgcng9IjEyIiByeT0iNSIgZmlsbD0iIzlhYTRhZCIgdHJhbnNmb3JtPSJyb3RhdGUoMTcgLTguNyAtMi44KSIvPjxwYXRoIGQ9Ik0xNCwtMyBMMjQsMCBMMTQsMyBaIiBmaWxsPSIjZmY5ZjFjIi8+PGNpcmNsZSBjeD0iNyIgY3k9Ii00IiByPSIyLjMiIGZpbGw9IiMxMTEiLz48Y2lyY2xlIGN4PSI3LjciIGN5PSItNC43IiByPSIwLjgiIGZpbGw9IiNmZmYiLz48L2c+PC9zdmc+">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5fb8f2">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  /* vh -> dvh -> JS-measured --vh-px, each overriding the last if supported/set
+     (mobile toolbars eat into plain vh, dvh fixes most browsers, --vh-px is the
+     belt-and-suspenders fallback for the rest) */
+  html,body{margin:0;background:#14201a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
+    height:100vh;height:100dvh;height:var(--vh-px,100dvh)}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{display:block;aspect-ratio:16/9;outline:none;background:#000;
+    width:min(100vw,calc(100vh*16/9));
+    width:min(100vw,calc(100dvh*16/9));
+    width:min(100vw,calc(var(--vh-px,100dvh)*16/9))}
+  #rotate{display:none;position:fixed;inset:0;z-index:10;background:#14201a;color:#fff;align-items:center;justify-content:center;text-align:center;font:bold 22px system-ui,sans-serif;padding:24px}
+  @media (orientation:portrait){#rotate{display:flex}}
+  #fsBtn{position:fixed;top:8px;right:8px;z-index:5;width:34px;height:34px;border-radius:8px;border:none;background:rgba(0,0,0,.35);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+  #settingsBtn{position:fixed;top:8px;right:58px;z-index:5;width:34px;height:34px;border-radius:8px;border:none;background:rgba(0,0,0,.35);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+  #muteBtn{position:fixed;top:8px;right:108px;z-index:5;width:34px;height:34px;border-radius:8px;border:none;background:rgba(0,0,0,.35);color:#fff;font-size:17px;line-height:1;cursor:pointer}
+  #tunePanel{display:none;position:fixed;top:8px;right:158px;z-index:6;width:270px;max-height:92vh;overflow-y:auto;
+    background:rgba(10,14,12,.94);color:#fff;font:12px/1.4 ui-monospace,Consolas,monospace;border-radius:8px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #tunePanel.open{display:block}
+  #tunePanel h3{margin:2px 2px 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center;font-family:system-ui,sans-serif}
+  #tunePanel h3 span{display:flex;gap:4px}
+  #tunePanel .row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:3px 2px}
+  #tunePanel .row label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #tunePanel input{width:84px;background:#1b2a22;color:#ffe066;border:1px solid #3a4a40;border-radius:4px;padding:2px 4px;font:inherit}
+  #tunePanel button{background:#2a3a30;color:#fff;border:1px solid #3a4a40;border-radius:4px;padding:3px 8px;font:11px system-ui,sans-serif;cursor:pointer}
+  #settingsPanel{display:none;position:fixed;top:8px;right:158px;z-index:6;width:230px;
+    background:rgba(10,14,12,.94);color:#fff;font:13px/1.4 system-ui,sans-serif;border-radius:8px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #settingsPanel.open{display:block}
+  #settingsPanel h3{margin:2px 2px 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  #settingsPanel h3 button{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;padding:0 4px}
+  #settingsPanel .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 2px}
+  #settingsPanel .row label{flex:1}
+  #settingsPanel input[type=range]{width:100px}
+  #settingsPanel button.wide{background:#2a3a30;color:#fff;border:1px solid #3a4a40;border-radius:4px;padding:6px 8px;font:12px system-ui,sans-serif;cursor:pointer;width:100%}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<button id="fsBtn" title="Fullscreen (F)">&#9974;</button>
+<button id="settingsBtn" title="Settings">&#9881;</button>
+<button id="muteBtn" title="Mute">&#128266;</button>
+<div id="rotate">&#128260;&nbsp; Rotate your device to landscape to play Crappy Bird</div>
+<div id="tunePanel">
+  <h3>Tuning (~ to close) <span><button id="tuneReset">Reset</button><button id="tuneCopy">Copy</button></span></h3>
+  <div id="tuneRows"></div>
+</div>
+<div id="settingsPanel">
+  <h3>Settings <button id="settingsClose">&times;</button></h3>
+  <div class="row"><label>Music volume</label><input id="musicVolRange" type="range" min="0" max="1" step="0.01"></div>
+  <div class="row"><label>Mute music</label><input id="musicMuteChk" type="checkbox"></div>
+  <div class="row"><label>SFX volume</label><input id="sfxVolRange" type="range" min="0" max="1" step="0.01"></div>
+  <div class="row"><label>Mute SFX</label><input id="sfxMuteChk" type="checkbox"></div>
+  <div class="row"><label>Child's Play mode</label><input id="childsPlayChk" type="checkbox"></div>
+  <div class="row"><button id="resetBestBtn" class="wide">Reset high score</button></div>
+</div>
+<script>
+'use strict';
+
+/* ================= TUNING ================= */
+const CFG = {
+  GRAVITY: 1300,                    // bomb gravity, and bird gravity from GRAVITY_MAX_LEVEL on
+  GRAVITY_L1: 1000, GRAVITY_MAX_LEVEL: 3,   // bird gravity ramps linearly from L1 value to GRAVITY at that level
+  FLAP: -400, MAX_FALL: 700, DROP_LIFT: 70,   // small upward kick on drop (lighter load recoils up), capped at FLAP
+  GROUND: 60,                       // ground band height (px)
+  BASE_SPEED: 220, SPEED_PER_LEVEL: 18,   // world scroll px/s
+  LEVEL_LEN: 8000,                  // px of travel per level
+  BIRD_X_START: 0.10, BIRD_X_END: 0.75,   // bird screen position across a level
+  ENERGY_MAX: 100, DRAIN: 6, DRAIN_PER_LEVEL: 1.05, INSECT_ENERGY: 18,   // DRAIN is a per-FLAP cost, not per-second -- gliding costs nothing
+  AMMO_MAX: 3, AMMO_START: 1,
+  BOMB_MAX_SCALE: 3, BOMB_OVERFLOW_GROWTH: 0.5,   // catching an insect at full ammo grows the back-of-queue bomb instead of wasting it
+  BOMB_WHISTLE_SCALE: 2,   // bombs at or above this scale fall with a whistle instead of the normal drop sound
+  INSECT_INTERVAL: [0.8, 1.6], INSECT_INTERVAL_SCALE: 1.06,   // seconds, grows per level
+  GROUND_INTERVAL: [1.3, 2.5], BOMBABLE_CHANCE: 0.55,         // chance a ground spawn is bombable vs. an obstacle
+  PTS_PER_PX: 0.05, LEVEL_BONUS: 1000,
+  BIRD_R: 14, CATCH_R: 24,
+  UPDATE_CHECK_SEC: 300, UPDATE_BAR_H: 22,
+  SFX_VOLUME: 0.4,
+  // bombable ground objects: picked by weight among entries unlocked at the
+  // current level. Hitting a 'fatal' one (child) ends the game instead of
+  // paying out `bonus`. `w` is the horizontal hit-tolerance / silhouette width.
+  GROUND_KINDS: [
+    { kind: 'laundry', minLevel: 1, weight: 3, bonus: 250, w: 50 },
+    { kind: 'car', minLevel: 1, weight: 4, bonus: 400, w: 50 },
+    { kind: 'policecar', minLevel: 1, weight: 1, bonus: 900, w: 50 },
+    { kind: 'male', minLevel: 3, weight: 2, bonus: 500, w: 30 },
+    { kind: 'female', minLevel: 3, weight: 2, bonus: 500, w: 30 },
+    { kind: 'police', minLevel: 3, weight: 1, bonus: 900, w: 30 },
+    { kind: 'child', minLevel: 3, weight: 1, bonus: 0, w: 20, fatal: true }
+  ],
+  CAR_COLORS: ['#e23b3b', '#3b6fe2', '#3bb84f', '#e2c53b', '#e2883b', '#9b59c9', '#f2f2f2', '#555566'],
+  CAR_SHAPES: ['sedan', 'hatch', 'van'],
+  TREE_SHAPES: ['tree', 'tree2'],   // two tree sprites (conifer / broadleaf), picked at random like car shapes
+  LAUNDRY_SHAPES: ['laundry', 'laundry-alt-comedy'],   // plain vs. comedy (bra/pants/panties), picked at random
+  // insect kinds unlock on later levels for variety; speed/amplitude per kind
+  // are tuned in the spawn/update code, not here. 'bee' is the original always
+  // around insect (its art/behavior unchanged); 'fly' is a distinct new kind.
+  INSECT_KINDS: [
+    { kind: 'bee', minLevel: 1, weight: 3 },
+    { kind: 'fly', minLevel: 1, weight: 3 },
+    { kind: 'moth', minLevel: 3, weight: 2 },
+    { kind: 'dragonfly', minLevel: 5, weight: 2 }
+  ],
+  // non-bombable ground spawns: 'tree' is pure background (bird flies past,
+  // never fatal); 'house' and 'rock' are the fatal obstacles. `hRange` is the
+  // per-spawn randomized height.
+  OBSTACLE_KINDS: [
+    { kind: 'tree', minLevel: 1, weight: 3, fatal: false, w: 34, hRange: [60, 110] },
+    { kind: 'house', minLevel: 1, weight: 2, fatal: true, w: 40, hRange: [55, 75] },
+    { kind: 'rock', minLevel: 1, weight: 2, fatal: true, w: 46, hRange: [26, 40] }
+  ]
+};
+const GROUND_KIND_MAP = new Map(CFG.GROUND_KINDS.map(k => [k.kind, k]));
+const OBSTACLE_KIND_MAP = new Map(CFG.OBSTACLE_KINDS.map(k => [k.kind, k]));
+
+// Captured immediately after CFG so it reflects the true shipped numbers,
+// before Child's Play mode (or the dev tune panel) can move CFG away from them.
+const TUNE_DEFAULTS = {};
+Object.keys(CFG).forEach(k => { if (typeof CFG[k] === 'number') TUNE_DEFAULTS[k] = CFG[k]; });
+// "Tuned" means CFG has drifted from whichever defaults are *expected* right
+// now -- the normal shipped numbers, or the Child's Play preset while that's
+// on -- so a dev additionally fiddling with the tune panel is still caught in
+// either mode, but Child's Play itself is never mistaken for dev-tuning.
+function isTuned() {
+  const expected = settings.childsPlay ? Object.assign({}, TUNE_DEFAULTS, CHILDS_PLAY_CFG) : TUNE_DEFAULTS;
+  return Object.keys(TUNE_DEFAULTS).some(k => CFG[k] !== expected[k]);
+}
+
+// Child's Play mode: a noticeably easier set of numbers for a younger player,
+// not a content change -- applied the same way the tune panel applies CFG
+// overrides, so gravity/drain/spawn-weights/etc. all pick it up with no extra
+// branching anywhere else. It has its own separate best score (`bestChildsPlayRec`)
+// rather than being excluded from scoring entirely.
+const CHILDS_PLAY_CFG = {
+  GRAVITY: 850, GRAVITY_L1: 650,
+  DRAIN: 3, DRAIN_PER_LEVEL: 0.4,
+  BASE_SPEED: 150, SPEED_PER_LEVEL: 8,
+  CATCH_R: 34, LEVEL_LEN: 12000, BOMBABLE_CHANCE: 0.7, AMMO_MAX: 4
+};
+function applyChildsPlay(on) {
+  const src = on ? CHILDS_PLAY_CFG : TUNE_DEFAULTS;
+  Object.keys(CHILDS_PLAY_CFG).forEach(k => { CFG[k] = src[k]; });
+}
+
+/* ================= SETTINGS ================= */
+// Player-facing preferences (music/SFX volume & mute, Child's Play, reset
+// best) -- separate from CFG/the dev tune panel, persisted across sessions.
+let settings = { musicVolume: 0.5, musicMuted: false, sfxVolume: 1, sfxMuted: false, masterMuted: false, childsPlay: false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('crappybird.settings') || '{}')); } catch (e) {}
+function saveSettings() { try { localStorage.setItem('crappybird.settings', JSON.stringify(settings)); } catch (e) {} }
+applyChildsPlay(settings.childsPlay);
+
+/* ================= SPRITES ================= */
+// Real art in sprites/*.png, drawn when loaded; every draw*() function keeps
+// its original vector fallback for a sprite that's missing or hasn't loaded
+// yet, so the game always renders something.
+const SPRITES = {};
+['bird', 'bee', 'fly', 'dragonfly', 'moth', 'laundry', 'laundry-alt-comedy', 'car-sedan', 'car-hatch', 'car-van', 'policecar',
+  'male', 'female', 'police', 'child', 'tree', 'tree2', 'rock', 'house', 'clouds'].forEach(name => {
+  const img = new Image();
+  img.onload = () => { img.loaded = true; };
+  img.src = 'sprites/' + name + '.png';
+  SPRITES[name] = img;
+});
+function spriteFor(name) { const s = SPRITES[name]; return (s && s.loaded) ? s : null; }
+function drawSprite(img, cx, cy, targetH) {
+  const w = targetH * (img.naturalWidth / img.naturalHeight);
+  ctx.drawImage(img, cx - w / 2, cy - targetH / 2, w, targetH);
+}
+function drawGroundSprite(img, x, targetH) { drawSprite(img, x, GROUND_Y - targetH / 2, targetH); }
+
+/* ================= SOUNDS ================= */
+// Flap + the comic reaction SFX (sounds/*.wav) -- ambient per-object audio was
+// deliberately dropped, see CLAUDE.md. Title/gameplay music loops and a
+// game-over sting live alongside them (sounds/music-*.wav).
+const SOUNDS = {};
+['flap', 'catch', 'drop', 'drop-whistle', 'bonus-hit', 'child-hit', 'crash', 'policecar-defective-siren', 'best', 'levelup', 'ui-tap', 'update'].forEach(name => {
+  const a = new Audio('sounds/fx-' + name + '.wav');
+  a.preload = 'auto';
+  SOUNDS[name] = a;
+});
+function sfxVolume() {
+  if (settings.masterMuted || settings.sfxMuted) return 0;
+  return clamp(CFG.SFX_VOLUME * settings.sfxVolume, 0, 1);
+}
+function playSound(name) {
+  const base = SOUNDS[name];
+  if (!base) return;
+  const vol = sfxVolume();
+  if (vol <= 0) return;
+  try {
+    const a = base.cloneNode(); // clone so overlapping plays (e.g. rapid flaps) don't cut each other off
+    a.volume = vol;
+    a.play().catch(() => {}); // autoplay-policy rejections are fine to ignore
+  } catch (e) {}
+}
+
+const MUSIC = {};
+['title-loop', 'play-loop'].forEach(name => {
+  const a = new Audio('sounds/music-' + name + '.wav');
+  a.loop = true; a.preload = 'auto';
+  MUSIC[name] = a;
+});
+const musicGameOver = new Audio('sounds/music-gameover-sting.wav');
+musicGameOver.preload = 'auto';
+function musicVolume() {
+  if (settings.masterMuted || settings.musicMuted) return 0;
+  return clamp(settings.musicVolume, 0, 1);
+}
+function applyMusicVolume() {
+  const v = musicVolume();
+  for (const k in MUSIC) MUSIC[k].volume = v;
+  musicGameOver.volume = v;
+}
+let currentMusic = null; // the looping track currently playing/paused, if any -- not the one-shot sting
+function playMusic(name) {
+  if (currentMusic) currentMusic.pause();
+  const a = MUSIC[name];
+  currentMusic = a || null;
+  if (!a) return;
+  a.currentTime = 0;
+  a.volume = musicVolume();
+  if (!paused) a.play().catch(() => {});
+}
+function playGameOverSting() {
+  if (currentMusic) currentMusic.pause();
+  currentMusic = null;
+  musicGameOver.currentTime = 0;
+  musicGameOver.volume = musicVolume();
+  musicGameOver.play().catch(() => {});
+}
+
+const W = 800, H = 450, GROUND_Y = H - CFG.GROUND;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+function fitCanvas() {
+  const r = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr));
+  if (cv.width !== w) { cv.width = w; cv.height = Math.round(w * H / W); }
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+let seedParam = null;
+try { seedParam = new URLSearchParams(location.search).get('seed'); } catch (e) {}
+// Each best is a {score, level, caught, hits} record, not just a number, so the
+// title/dead screens can show what that run looked like. JSON.parse happily
+// reads an old plain-number value too (it's valid JSON), so an upgrade from
+// before this existed just comes back with level/caught/hits left null.
+function loadBestRecord(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key));
+    if (raw && typeof raw === 'object') return { score: raw.score || 0, level: raw.level ?? null, caught: raw.caught ?? null, hits: raw.hits ?? null };
+    if (typeof raw === 'number') return { score: raw, level: null, caught: null, hits: null };
+  } catch (e) {}
+  return { score: 0, level: null, caught: null, hits: null };
+}
+let bestRec = loadBestRecord('crappybird.best');
+let bestChildsPlayRec = loadBestRecord('crappybird.bestChildsPlay');
+function currentBestRec() { return settings.childsPlay ? bestChildsPlayRec : bestRec; }
+function currentBest() { return currentBestRec().score; }
+function formatBest(label, rec) {
+  let s = label + ' ' + rec.score;
+  if (rec.level != null) s += '  (Lv' + rec.level + ' • ' + rec.caught + ' insects • ' + rec.hits + ' hits)';
+  return s;
+}
+
+let state = 'title';          // title | play | dead
+let paused = false;
+let G = null;
+
+function newGame() {
+  const seed = seedParam != null && seedParam !== '' ? (parseInt(seedParam, 10) || 1) : (Math.random() * 1e9) | 0;
+  G = {
+    seed, rng: mulberry32(seed),
+    level: 1, levelDist: 0, world: 0, score: 0, time: 0, speed: CFG.BASE_SPEED,
+    energy: CFG.ENERGY_MAX, ammoQueue: Array(CFG.AMMO_START).fill(1), noAmmo: 0, // each entry is a bomb's size scale (1 = normal)
+    bird: { x: W * CFG.BIRD_X_START, y: H * 0.4, vy: 0, flap: 0 },
+    insects: [], ground: [], poops: [], splats: [], parts: [], texts: [],
+    insectT: 0.8, groundT: 1.8, banner: 2, bannerText: 'Level 1',
+    deadTimer: 0, reason: '', newBest: false, caught: 0, hits: 0
+  };
+}
+newGame();
+
+const cr = Math.random;                 // cosmetic randomness (doesn't disturb seeded spawns)
+const rand = (a, b) => a + G.rng() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+playMusic('title-loop');
+function pickByLevel(table, level) {
+  const pool = table.filter(k => level >= k.minLevel);
+  let total = 0; for (const k of pool) total += k.weight;
+  let r = G.rng() * total;
+  for (const k of pool) { r -= k.weight; if (r <= 0) return k; }
+  return pool[pool.length - 1];
+}
+
+function birdGravity() {
+  const t = Math.min(G.level - 1, CFG.GRAVITY_MAX_LEVEL - 1) / (CFG.GRAVITY_MAX_LEVEL - 1);
+  return CFG.GRAVITY_L1 + (CFG.GRAVITY - CFG.GRAVITY_L1) * t;
+}
+
+/* ================= ACTIONS ================= */
+function flap() {
+  if (G.energy <= 0) return; // too tired to flap -- falls at the usual rate until an insect refuels it or it hits the ground
+  G.bird.vy = CFG.FLAP; G.bird.flap = 0.18;
+  playSound('flap');
+  G.energy = Math.max(0, G.energy - (CFG.DRAIN + CFG.DRAIN_PER_LEVEL * (G.level - 1)));
+}
+function drop() {
+  if (G.ammoQueue.length <= 0) { G.noAmmo = 0.35; return; }
+  const scale = G.ammoQueue.shift(); // oldest bomb in the queue drops first -- a grown one at the back just gets closer to the front as earlier bombs go
+  G.poops.push({ x: G.bird.x - 6, y: G.bird.y + 10, vy: G.bird.vy * 0.4, scale });
+  G.bird.vy = Math.max(G.bird.vy - CFG.DROP_LIFT, CFG.FLAP); // losing the load gives a little lift
+  playSound(scale >= CFG.BOMB_WHISTLE_SCALE ? 'drop-whistle' : 'drop'); // the falling whistle is reserved for the big ones so it doesn't get old
+}
+function addText(x, y, s, color) { G.texts.push({ x, y, s, color, life: 1 }); }
+function burst(x, y, color, n, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = cr() * 6.283, s = sp * (0.3 + cr());
+    G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.5 + cr() * 0.4, max: 0.9, color, r: 2 + cr() * 2.5 });
+  }
+}
+function die(reason) {
+  state = 'dead'; G.reason = reason; G.deadTimer = 0;
+  const sc = Math.floor(G.score);
+  G.childsPlay = settings.childsPlay;
+  G.tuned = isTuned(); // a run with any CFG value changed beyond what the current mode expects doesn't count for best
+  G.newBest = !G.tuned && sc > currentBest();
+  if (G.newBest) {
+    const rec = { score: sc, level: G.level, caught: G.caught, hits: G.hits };
+    if (G.childsPlay) { bestChildsPlayRec = rec; try { localStorage.setItem('crappybird.bestChildsPlay', JSON.stringify(rec)); } catch (e) {} }
+    else { bestRec = rec; try { localStorage.setItem('crappybird.best', JSON.stringify(rec)); } catch (e) {} }
+    playSound('best');
+  }
+  burst(G.bird.x, G.bird.y, '#ffffff', 16, 160);
+  if (reason === 'Hit the ground' || reason === 'Crashed' || reason === 'Out of energy') playSound('crash');
+  playGameOverSting();
+}
+
+/* ================= INPUT ================= */
+function setPaused(v) {
+  paused = v;
+  if (!currentMusic) return;
+  if (v) currentMusic.pause(); else currentMusic.play().catch(() => {});
+}
+function press(a) {
+  if (paused) { setPaused(false); return; }
+  if (state === 'title') { maybeFullscreen(); newGame(); state = 'play'; playMusic('play-loop'); if (a === 'flap') flap(); return; }
+  if (state === 'dead') { if (G.deadTimer > 0.6) { maybeFullscreen(); newGame(); state = 'play'; playMusic('play-loop'); } return; }
+  if (a === 'flap') flap(); else drop();
+}
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') {
+    // focus is in the tune panel -- let the native number input handle its
+    // own keys (including ArrowUp/Down), don't also treat them as flap/drop
+    if (e.code === 'Backquote') { e.preventDefault(); toggleTunePanel(); }
+    return;
+  }
+  if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Backquote') toggleTunePanel();
+  if (e.repeat) return;
+  if (e.code === 'Space' || e.code === 'ArrowUp') press('flap');
+  else if (e.code === 'ArrowDown' || e.code === 'KeyX') press('drop');
+  else if (e.code === 'KeyP' && state === 'play') setPaused(!paused);
+  else if (e.code === 'KeyF') toggleFullscreen();
+});
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.focus();
+  const r = cv.getBoundingClientRect();
+  if (updateAvailable && state !== 'play') {
+    const ly = (e.clientY - r.top) / r.height * H;
+    if (ly <= CFG.UPDATE_BAR_H) { applyUpdate(); return; }
+  }
+  press((e.clientX - r.left) < r.width / 2 ? 'flap' : 'drop');
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPaused(true); });
+cv.focus();
+
+// portrait is handled visually by the #rotate CSS overlay (media query, no JS
+// needed to show/hide it) -- this just also pauses play underneath it
+const portraitMQ = matchMedia('(orientation: portrait)');
+const syncPortraitPause = () => { if (portraitMQ.matches && state === 'play') setPaused(true); };
+portraitMQ.addEventListener('change', syncPortraitPause);
+syncPortraitPause();
+
+// belt-and-suspenders viewport height for mobile browser toolbars, on top of
+// the CSS dvh fallback (see <style> -- plain vh includes the area under a
+// toolbar that dvh is supposed to exclude, but not every mobile browser gets
+// dvh right, so this re-measures the real visible height directly)
+const syncViewportHeight = () => document.documentElement.style.setProperty('--vh-px', window.innerHeight + 'px');
+syncViewportHeight();
+addEventListener('resize', syncViewportHeight);
+addEventListener('orientationchange', syncViewportHeight);
+
+/* ================= FULLSCREEN ================= */
+// Fullscreen must be requested synchronously inside a real user-gesture
+// handler (a tap/keypress), so this is only ever called from inside press()
+// or the button/key handlers below -- never after an await, and never mid-play.
+function requestFS() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  try {
+    const p = req.call(el);
+    if (p && p.then) p.then(lockLandscape, () => {});
+    else lockLandscape(); // older webkit-prefixed call has no promise to chain on
+  } catch (e) {}
+}
+function lockLandscape() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      const p = screen.orientation.lock('landscape');
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) {}
+}
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function maybeFullscreen() { if (!isFullscreen()) requestFS(); }
+function toggleFullscreen() {
+  if (isFullscreen()) {
+    try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+  } else {
+    requestFS();
+  }
+}
+document.getElementById('fsBtn').addEventListener('click', () => { playSound('ui-tap'); toggleFullscreen(); cv.focus(); });
+
+/* ================= TUNE PANEL ================= */
+// Hidden debug overlay (easter egg) -- press ~ (Backquote) to toggle. Lets
+// every numeric CFG value be tweaked live with no redeploy; CFG is read
+// directly everywhere each frame, so a change here takes effect immediately.
+// (TUNE_DEFAULTS/isTuned are declared up near CFG so Child's Play mode can
+// use them too.)
+function buildTunePanel() {
+  const rows = document.getElementById('tuneRows');
+  rows.innerHTML = '';
+  Object.keys(TUNE_DEFAULTS).forEach(k => {
+    const row = document.createElement('div'); row.className = 'row';
+    const label = document.createElement('label'); label.textContent = k; label.title = k;
+    const input = document.createElement('input'); input.type = 'number'; input.step = 'any'; input.value = CFG[k]; input.dataset.key = k;
+    input.addEventListener('input', () => { const v = parseFloat(input.value); if (!isNaN(v)) CFG[k] = v; });
+    row.appendChild(label); row.appendChild(input);
+    rows.appendChild(row);
+  });
+}
+function refreshTuneInputs() {
+  for (const input of document.querySelectorAll('#tuneRows input')) input.value = CFG[input.dataset.key];
+}
+function toggleTunePanel() {
+  const panel = document.getElementById('tunePanel');
+  const opening = !panel.classList.contains('open');
+  if (opening) refreshTuneInputs();
+  panel.classList.toggle('open', opening);
+}
+document.getElementById('tuneReset').addEventListener('click', () => {
+  Object.keys(TUNE_DEFAULTS).forEach(k => { CFG[k] = TUNE_DEFAULTS[k]; });
+  refreshTuneInputs();
+});
+document.getElementById('tuneCopy').addEventListener('click', () => {
+  const changed = {};
+  Object.keys(TUNE_DEFAULTS).forEach(k => { if (CFG[k] !== TUNE_DEFAULTS[k]) changed[k] = CFG[k]; });
+  const text = JSON.stringify(changed, null, 2);
+  if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  console.log('Tuning changes:', text);
+});
+buildTunePanel();
+
+/* ================= SETTINGS PANEL (UI) ================= */
+const musicVolRange = document.getElementById('musicVolRange');
+const musicMuteChk = document.getElementById('musicMuteChk');
+const sfxVolRange = document.getElementById('sfxVolRange');
+const sfxMuteChk = document.getElementById('sfxMuteChk');
+const childsPlayChk = document.getElementById('childsPlayChk');
+const muteBtn = document.getElementById('muteBtn');
+const resetBestBtn = document.getElementById('resetBestBtn');
+function refreshSettingsInputs() {
+  musicVolRange.value = settings.musicVolume;
+  musicMuteChk.checked = settings.musicMuted;
+  sfxVolRange.value = settings.sfxVolume;
+  sfxMuteChk.checked = settings.sfxMuted;
+  childsPlayChk.checked = settings.childsPlay;
+  muteBtn.textContent = settings.masterMuted ? '\u{1F507}' : '\u{1F50A}';
+  // Child's Play keeps its own separate high score, so reset targets whichever
+  // one the checkbox currently selects.
+  resetBestBtn.textContent = settings.childsPlay ? "Reset Child's Play high score" : 'Reset high score';
+}
+musicVolRange.addEventListener('input', () => { settings.musicVolume = parseFloat(musicVolRange.value); applyMusicVolume(); saveSettings(); });
+musicMuteChk.addEventListener('change', () => { settings.musicMuted = musicMuteChk.checked; applyMusicVolume(); saveSettings(); });
+sfxVolRange.addEventListener('input', () => { settings.sfxVolume = parseFloat(sfxVolRange.value); saveSettings(); });
+sfxMuteChk.addEventListener('change', () => { settings.sfxMuted = sfxMuteChk.checked; saveSettings(); });
+childsPlayChk.addEventListener('change', () => {
+  settings.childsPlay = childsPlayChk.checked;
+  applyChildsPlay(settings.childsPlay);
+  refreshTuneInputs();
+  refreshSettingsInputs();
+  saveSettings();
+});
+resetBestBtn.addEventListener('click', () => {
+  const label = settings.childsPlay ? "Child's Play high score" : 'high score';
+  if (!confirm('Reset your ' + label + ' to 0?')) return;
+  playSound('ui-tap');
+  const empty = { score: 0, level: null, caught: null, hits: null };
+  if (settings.childsPlay) { bestChildsPlayRec = empty; try { localStorage.setItem('crappybird.bestChildsPlay', JSON.stringify(empty)); } catch (e) {} }
+  else { bestRec = empty; try { localStorage.setItem('crappybird.best', JSON.stringify(empty)); } catch (e) {} }
+});
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  playSound('ui-tap');
+  refreshSettingsInputs();
+  document.getElementById('settingsPanel').classList.toggle('open');
+  cv.focus();
+});
+document.getElementById('settingsClose').addEventListener('click', () => {
+  playSound('ui-tap');
+  document.getElementById('settingsPanel').classList.remove('open');
+  cv.focus();
+});
+muteBtn.addEventListener('click', () => {
+  settings.masterMuted = !settings.masterMuted;
+  playSound('ui-tap'); // silent while muting (consistent), audible confirmation while un-muting
+  applyMusicVolume();
+  refreshSettingsInputs();
+  saveSettings();
+});
+refreshSettingsInputs();
+
+/* ================= PWA ================= */
+let waitingWorker = null, updateAvailable = false;
+function applyUpdate() {
+  if (!waitingWorker) return;
+  waitingWorker.postMessage({ type: 'skipWaiting' });
+  updateAvailable = false;
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const track = w => {
+      if (!w) return;
+      w.addEventListener('statechange', () => {
+        // installed + an existing controller means a new version is waiting,
+        // not a fresh first-time install
+        if (w.state === 'installed' && navigator.serviceWorker.controller) {
+          waitingWorker = w; updateAvailable = true;
+          playSound('update');
+        }
+      });
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) { waitingWorker = reg.waiting; updateAvailable = true; playSound('update'); }
+    reg.addEventListener('updatefound', () => track(reg.installing));
+    const check = () => reg.update().catch(() => {});
+    setInterval(() => { if (state !== 'play') check(); }, CFG.UPDATE_CHECK_SEC * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+}
+
+/* ================= UPDATE ================= */
+function updateFx(dt, scroll) {
+  const g = G;
+  for (const p of g.parts) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  g.parts = g.parts.filter(p => p.life > 0);
+  for (const t of g.texts) { t.y -= 40 * dt; t.life -= dt * 0.9; }
+  g.texts = g.texts.filter(t => t.life > 0);
+  for (const s of g.splats) { s.x -= scroll * dt; s.life -= dt; }
+  g.splats = g.splats.filter(s => s.life > 0 && s.x > -30);
+}
+
+function updatePlay(dt) {
+  const g = G, b = g.bird;
+  g.time += dt;
+  g.speed = CFG.BASE_SPEED + CFG.SPEED_PER_LEVEL * (g.level - 1);
+  const sp = g.speed;
+
+  // bird physics
+  b.vy = Math.min(b.vy + birdGravity() * dt, CFG.MAX_FALL);
+  b.y += b.vy * dt;
+  b.flap = Math.max(0, b.flap - dt);
+  g.noAmmo = Math.max(0, g.noAmmo - dt);
+  if (b.y < 16) { b.y = 16; if (b.vy < 0) b.vy = 0; }
+
+  // progress
+  const dx = sp * dt;
+  g.world += dx; g.levelDist += dx; g.score += dx * CFG.PTS_PER_PX;
+  if (g.levelDist >= CFG.LEVEL_LEN) {
+    g.levelDist -= CFG.LEVEL_LEN; g.level++;
+    g.score += CFG.LEVEL_BONUS;
+    g.banner = 2; g.bannerText = 'Level ' + g.level;
+    playSound('levelup');
+    addText(W / 2, 140, '+' + CFG.LEVEL_BONUS + ' level bonus', '#ffe066');
+  }
+  g.banner = Math.max(0, g.banner - dt);
+  const tx = W * (CFG.BIRD_X_START + (CFG.BIRD_X_END - CFG.BIRD_X_START) * Math.min(1, g.levelDist / CFG.LEVEL_LEN));
+  b.x += clamp(tx - b.x, -300 * dt, 300 * dt);
+
+  // spawning
+  g.insectT -= dt;
+  if (g.insectT <= 0) {
+    const kdef = pickByLevel(CFG.INSECT_KINDS, g.level);
+    const ampRange = kdef.kind === 'moth' ? [24, 42] : kdef.kind === 'dragonfly' ? [0, 8] : [0, 18];
+    g.insects.push({ x: W + 30, y: rand(45, GROUND_Y - 35), amp: rand(ampRange[0], ampRange[1]), ph: rand(0, 6.28), cy: 0, kind: kdef.kind });
+    g.insectT = rand(CFG.INSECT_INTERVAL[0], CFG.INSECT_INTERVAL[1]) * Math.pow(CFG.INSECT_INTERVAL_SCALE, g.level - 1);
+  }
+  g.groundT -= dt;
+  if (g.groundT <= 0) {
+    if (g.rng() < CFG.BOMBABLE_CHANCE) {
+      const def = pickByLevel(CFG.GROUND_KINDS, g.level);
+      const obj = { kind: def.kind, x: W + 60, w: def.w, h: 0, bonus: def.bonus, fatal: !!def.fatal };
+      if (def.kind === 'car') {
+        obj.color = CFG.CAR_COLORS[Math.floor(g.rng() * CFG.CAR_COLORS.length)];
+        obj.shape = CFG.CAR_SHAPES[Math.floor(g.rng() * CFG.CAR_SHAPES.length)];
+      } else if (def.kind === 'laundry') {
+        obj.shape = CFG.LAUNDRY_SHAPES[Math.floor(g.rng() * CFG.LAUNDRY_SHAPES.length)];
+      }
+      g.ground.push(obj);
+    } else {
+      const odef = pickByLevel(CFG.OBSTACLE_KINDS, g.level);
+      const obj = { kind: odef.kind, x: W + 60, w: odef.w, h: Math.round(rand(odef.hRange[0], odef.hRange[1])) };
+      if (odef.kind === 'tree') obj.shape = CFG.TREE_SHAPES[Math.floor(g.rng() * CFG.TREE_SHAPES.length)];
+      g.ground.push(obj);
+    }
+    g.groundT = rand(CFG.GROUND_INTERVAL[0], CFG.GROUND_INTERVAL[1]);
+  }
+
+  // insects
+  const mx = b.x + 12, my = b.y;
+  for (const i of g.insects) {
+    const speedMod = i.kind === 'dragonfly' ? 55 : i.kind === 'moth' ? 10 : 25;
+    i.x -= (sp + speedMod) * dt;
+    i.cy = i.y + Math.sin(g.time * 3 + i.ph) * i.amp;
+    if (!i.gone && Math.hypot(i.x - mx, i.cy - my) < CFG.CATCH_R) {
+      i.gone = true; g.caught++;
+      g.energy = Math.min(CFG.ENERGY_MAX, g.energy + CFG.INSECT_ENERGY);
+      if (g.ammoQueue.length < CFG.AMMO_MAX) g.ammoQueue.push(1);
+      else { // already full -- the back-of-the-queue bomb grows instead, up to BOMB_MAX_SCALE
+        const last = g.ammoQueue.length - 1;
+        g.ammoQueue[last] = Math.min(CFG.BOMB_MAX_SCALE, g.ammoQueue[last] + CFG.BOMB_OVERFLOW_GROWTH);
+      }
+      burst(i.x, i.cy, '#ffe066', 6, 90);
+      addText(i.x, i.cy - 10, '+energy', '#8dff8d');
+      playSound('catch');
+    }
+  }
+  g.insects = g.insects.filter(i => !i.gone && i.x > -40);
+
+  // ground objects
+  for (const o of g.ground) o.x -= sp * dt;
+  g.ground = g.ground.filter(o => o.x > -80);
+
+  // poops
+  for (const p of g.poops) {
+    p.vy += CFG.GRAVITY * dt; p.y += p.vy * dt;
+    if (p.y >= GROUND_Y - 4 * p.scale) {
+      p.dead = true;
+      const t = g.ground.find(o => GROUND_KIND_MAP.has(o.kind) && !o.hit && Math.abs(o.x - p.x) <= o.w / 2 + 3 * p.scale);
+      if (t) {
+        t.hit = true;
+        const def = GROUND_KIND_MAP.get(t.kind);
+        if (def.fatal) {
+          burst(t.x, GROUND_Y - 6, '#ff3030', Math.round(22 * p.scale), 210 * p.scale);
+          playSound('child-hit');
+          die('Hit a child');
+          return;
+        }
+        g.hits++;
+        g.score += def.bonus;
+        burst(t.x, GROUND_Y - 6, '#ffd24a', Math.round(18 * p.scale), 190 * p.scale);
+        addText(t.x, GROUND_Y - 30, '+' + def.bonus, '#ffe066');
+        playSound(t.kind === 'policecar' ? 'policecar-defective-siren' : 'bonus-hit');
+      } else {
+        g.splats.push({ x: p.x, life: 4, scale: p.scale });
+      }
+    }
+  }
+  g.poops = g.poops.filter(p => !p.dead);
+  g.ground = g.ground.filter(o => !o.hit);
+
+  updateFx(dt, sp);
+
+  // fatal collisions
+  const r = CFG.BIRD_R * 0.75;
+  if (b.y + r >= GROUND_Y) { b.y = GROUND_Y - r; die(g.energy <= 0 ? 'Out of energy' : 'Hit the ground'); return; }
+  for (const o of g.ground) {
+    if (GROUND_KIND_MAP.has(o.kind)) continue;
+    const odef = OBSTACLE_KIND_MAP.get(o.kind);
+    if (odef && !odef.fatal) continue; // decorative-only (tree) -- bird flies straight past it
+    const x0 = o.x - o.w * 0.4, x1 = o.x + o.w * 0.4, y0 = GROUND_Y - o.h * 0.95, y1 = GROUND_Y;
+    const cx = clamp(b.x, x0, x1), cy = clamp(b.y, y0, y1);
+    if (Math.hypot(b.x - cx, b.y - cy) < r) { die('Crashed'); return; }
+  }
+}
+
+function updateDead(dt) {
+  const g = G, b = g.bird;
+  g.deadTimer += dt;
+  b.vy = Math.min(b.vy + CFG.GRAVITY * dt, CFG.MAX_FALL);
+  b.y += b.vy * dt;
+  if (b.y >= GROUND_Y - CFG.BIRD_R * 0.75) { b.y = GROUND_Y - CFG.BIRD_R * 0.75; b.vy = 0; }
+  updateFx(dt, 0);
+}
+
+/* ================= RENDER ================= */
+function hills(factor, base, amp, color, f1, f2, ph) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, GROUND_Y);
+  const off = G.world * factor;
+  for (let x = 0; x <= W; x += 10) {
+    const u = x + off;
+    ctx.lineTo(x, base - amp * (0.5 + 0.35 * Math.sin(u * f1 + ph) + 0.15 * Math.sin(u * f2 + ph * 2)));
+  }
+  ctx.lineTo(W, GROUND_Y); ctx.closePath(); ctx.fill();
+}
+const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 150 + (i * 37) % 60, y: 30 + (i * 53) % 110, s: 0.7 + (i % 3) * 0.3 }));
+function drawClouds() {
+  const img = spriteFor('clouds');
+  for (const c of clouds) {
+    const span = W + 240;
+    const x = (((c.x - G.world * 0.05 * c.s) % span) + span) % span - 120;
+    if (img) {
+      ctx.globalAlpha = 0.85;
+      drawSprite(img, x, c.y, 30 * c.s);
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath();
+    ctx.ellipse(x, c.y, 34 * c.s, 14 * c.s, 0, 0, 7);
+    ctx.ellipse(x + 22 * c.s, c.y - 8 * c.s, 24 * c.s, 13 * c.s, 0, 0, 7);
+    ctx.ellipse(x - 22 * c.s, c.y - 4 * c.s, 22 * c.s, 11 * c.s, 0, 0, 7);
+    ctx.fill();
+  }
+}
+// Distant background trees, parallax layer (between the two hill bands, well
+// behind the foreground CFG.TREE_SHAPES bombable-row trees). DISTANT_TREE_SHAPES
+// is deliberately its own small list, same pattern as CFG.TREE_SHAPES/CAR_SHAPES
+// -- add a shape name here + a branch in drawDistantTree() for more variety later.
+const DISTANT_TREE_SHAPES = ['conifer', 'broadleaf'];
+const distantTrees = Array.from({ length: 11 }, (_, i) => ({
+  x: i * 95 + (i * 53) % 70,
+  scale: 0.5 + cr() * 0.5,
+  shape: DISTANT_TREE_SHAPES[Math.floor(cr() * DISTANT_TREE_SHAPES.length)]
+}));
+function drawDistantTree(x, baseY, scale, shape) {
+  const h = 42 * scale, w = 20 * scale;
+  ctx.fillStyle = 'rgba(54,92,66,.5)'; // hazy, desaturated silhouette -- reads as "further away" than the hills
+  if (shape === 'broadleaf') {
+    ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.62, w * 0.62, h * 0.5, 0, 0, 7); ctx.fill();
+    ctx.fillRect(x - w * 0.07, baseY - h * 0.3, w * 0.14, h * 0.32);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h); ctx.lineTo(x - w * 0.46, baseY - h * 0.4); ctx.lineTo(x + w * 0.46, baseY - h * 0.4);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h * 0.62); ctx.lineTo(x - w * 0.4, baseY - h * 0.05); ctx.lineTo(x + w * 0.4, baseY - h * 0.05);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(x - w * 0.07, baseY - h * 0.1, w * 0.14, h * 0.12);
+  }
+}
+function drawDistantTrees() {
+  const span = W + 200;
+  for (const t of distantTrees) {
+    const x = (((t.x - G.world * 0.25) % span) + span) % span - 100;
+    drawDistantTree(x, GROUND_Y - 18, t.scale, t.shape);
+  }
+}
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  sky.addColorStop(0, '#5fb8f2'); sky.addColorStop(1, '#d6f0ff');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(660, 70, 30, 0, 7); ctx.fill();
+  drawClouds();
+  hills(0.15, GROUND_Y - 30, 90, '#8cc3a0', 0.006, 0.017, 1);
+  drawDistantTrees();
+  hills(0.35, GROUND_Y - 4, 60, '#5f9f5a', 0.011, 0.03, 4);
+  ctx.fillStyle = '#4a8a38'; ctx.fillRect(0, GROUND_Y, W, 10);
+  ctx.fillStyle = '#6b4a2b'; ctx.fillRect(0, GROUND_Y + 10, W, CFG.GROUND - 10);
+  ctx.fillStyle = '#5a3d22';
+  const o = G.world % 70;
+  for (let x = -o; x < W; x += 70) ctx.fillRect(x, GROUND_Y + 28, 26, 5);
+  for (let x = -o + 35; x < W; x += 70) ctx.fillRect(x, GROUND_Y + 46, 18, 4);
+}
+const PERSON_SPRITE_H = 50, VEHICLE_SPRITE_H = 34, LAUNDRY_SPRITE_H = 36;
+function drawGroundObj(o) {
+  if (o.kind === 'tree' || o.kind === 'house' || o.kind === 'rock') {
+    const spriteName = o.kind === 'tree' ? (o.shape || 'tree') : o.kind;
+    const img = spriteFor(spriteName);
+    if (img) { drawGroundSprite(img, o.x, o.h); return; }
+    if (o.kind === 'tree') return drawTreeFallback(o);
+    if (o.kind === 'house') return drawHouseFallback(o);
+    return drawRockFallback(o);
+  }
+  if (o.kind === 'car' || o.kind === 'policecar') {
+    const name = o.kind === 'policecar' ? 'policecar' : 'car-' + (o.shape || 'sedan');
+    const img = spriteFor(name);
+    if (img) { drawGroundSprite(img, o.x, VEHICLE_SPRITE_H); return; }
+    return drawCar(o);
+  }
+  if (o.kind === 'laundry') {
+    const img = spriteFor(o.shape || 'laundry');
+    if (img) { drawGroundSprite(img, o.x, LAUNDRY_SPRITE_H); return; }
+    return drawLaundry(o);
+  }
+  const img = spriteFor(o.kind);
+  if (img) { drawGroundSprite(img, o.x, PERSON_SPRITE_H); return; }
+  drawPerson(o);
+}
+function drawTreeFallback(o) {
+  ctx.fillStyle = '#5a3d22'; ctx.fillRect(o.x - 4, GROUND_Y - o.h * 0.3, 8, o.h * 0.3);
+  ctx.fillStyle = '#2f6b34';
+  for (let i = 0; i < 3; i++) {
+    const top = GROUND_Y - o.h + i * o.h * 0.22, bot = GROUND_Y - o.h * 0.22 - (2 - i) * o.h * 0.15;
+    ctx.beginPath(); ctx.moveTo(o.x, top); ctx.lineTo(o.x + o.w / 2 * (0.55 + i * 0.25), bot + 10); ctx.lineTo(o.x - o.w / 2 * (0.55 + i * 0.25), bot + 10); ctx.closePath(); ctx.fill();
+  }
+}
+function drawRockFallback(o) {
+  ctx.fillStyle = '#8a8f96'; ctx.beginPath();
+  ctx.moveTo(o.x - o.w / 2, GROUND_Y); ctx.quadraticCurveTo(o.x - o.w * 0.3, GROUND_Y - o.h * 1.15, o.x + o.w * 0.1, GROUND_Y - o.h);
+  ctx.quadraticCurveTo(o.x + o.w * 0.45, GROUND_Y - o.h * 0.9, o.x + o.w / 2, GROUND_Y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(o.x - 6, GROUND_Y - o.h * 0.6, 8, 5, -0.4, 0, 7); ctx.fill();
+}
+function drawHouseFallback(o) {
+  const w = o.w * 1.1, roofH = o.h * 0.35, bodyH = o.h - roofH;
+  ctx.fillStyle = '#f5e6c8'; ctx.fillRect(o.x - w / 2, GROUND_Y - bodyH, w, bodyH);
+  ctx.fillStyle = '#bfe3f5';
+  ctx.fillRect(o.x - w * 0.32, GROUND_Y - bodyH * 0.72, w * 0.18, bodyH * 0.28);
+  ctx.fillRect(o.x + w * 0.14, GROUND_Y - bodyH * 0.72, w * 0.18, bodyH * 0.28);
+  ctx.fillStyle = '#6b4423'; ctx.fillRect(o.x - w * 0.09, GROUND_Y - bodyH * 0.5, w * 0.18, bodyH * 0.5);
+  ctx.fillStyle = '#b83a3a'; ctx.beginPath();
+  ctx.moveTo(o.x - w / 2 - 4, GROUND_Y - bodyH); ctx.lineTo(o.x + w / 2 + 4, GROUND_Y - bodyH); ctx.lineTo(o.x, GROUND_Y - o.h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8a8f96'; ctx.fillRect(o.x + w * 0.26, GROUND_Y - o.h - roofH * 0.4, 5, roofH * 0.8);
+}
+function drawCar(o) {
+  const isPolice = o.kind === 'policecar';
+  const col = isPolice ? '#1a1a1a' : (o.color || '#e23b3b');
+  const shape = isPolice ? 'sedan' : (o.shape || 'sedan');
+  const w = o.w;
+  ctx.save(); ctx.translate(o.x, GROUND_Y);
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(-w * 0.28, 0, 6, 0, 7); ctx.arc(w * 0.28, 0, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = col;
+  if (shape === 'van') {
+    ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -22); ctx.lineTo(w / 2, -22); ctx.lineTo(w / 2, 0); ctx.closePath(); ctx.fill();
+  } else if (shape === 'hatch') {
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -10); ctx.lineTo(-w * 0.2, -18); ctx.lineTo(w * 0.35, -18); ctx.lineTo(w / 2, -8); ctx.lineTo(w / 2, 0);
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -8); ctx.lineTo(-w * 0.22, -17); ctx.lineTo(w * 0.05, -17); ctx.lineTo(w * 0.22, -8); ctx.lineTo(w / 2, -8); ctx.lineTo(w / 2, 0);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(200,230,255,.85)';
+  if (shape === 'van') ctx.fillRect(-w * 0.35, -19, w * 0.7, 8);
+  else if (shape === 'hatch') { ctx.beginPath(); ctx.moveTo(-w * 0.16, -17); ctx.lineTo(w * 0.3, -17); ctx.lineTo(w * 0.2, -9); ctx.lineTo(-w * 0.1, -9); ctx.closePath(); ctx.fill(); }
+  else { ctx.beginPath(); ctx.moveTo(-w * 0.18, -16); ctx.lineTo(w * 0.03, -16); ctx.lineTo(w * 0.15, -8.5); ctx.lineTo(-w * 0.1, -8.5); ctx.closePath(); ctx.fill(); }
+  if (isPolice) {
+    ctx.fillStyle = '#f2f2f2'; ctx.fillRect(-w / 2, -9, w, 4);
+    ctx.fillStyle = '#e23b3b'; ctx.fillRect(-6, -24, 5, 4);
+    ctx.fillStyle = '#3b6fe2'; ctx.fillRect(1, -24, 5, 4);
+  }
+  ctx.restore();
+}
+function drawLaundry(o) {
+  const w = o.w;
+  ctx.save(); ctx.translate(o.x, GROUND_Y);
+  ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-w / 2, 2); ctx.lineTo(-w / 2, -26); ctx.moveTo(w / 2, 2); ctx.lineTo(w / 2, -26); ctx.moveTo(-w / 2, -26); ctx.lineTo(w / 2, -26); ctx.stroke();
+  const items = [{ x: -w * 0.28, col: '#e8e8e8', kind: 'shirt' }, { x: 0, col: '#4a7fd6', kind: 'pants' }, { x: w * 0.28, col: '#e2c53b', kind: 'shirt' }];
+  for (const it of items) {
+    ctx.fillStyle = it.col;
+    if (it.kind === 'shirt') { ctx.beginPath(); ctx.moveTo(it.x - 8, -26); ctx.lineTo(it.x + 8, -26); ctx.lineTo(it.x + 6, -10); ctx.lineTo(it.x - 6, -10); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillRect(it.x - 5, -26, 4, 17); ctx.fillRect(it.x + 1, -26, 4, 17); }
+  }
+  ctx.restore();
+}
+function drawPerson(o) {
+  const kind = o.kind, isChild = kind === 'child';
+  ctx.save(); ctx.translate(o.x, GROUND_Y); ctx.scale(isChild ? 0.6 : 1, isChild ? 0.6 : 1);
+  ctx.fillStyle = kind === 'police' ? '#1a2a4a' : kind === 'female' ? '#3a3a3a' : '#2a3a5a';
+  if (kind === 'female') { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.lineTo(6, -20); ctx.lineTo(-6, -20); ctx.closePath(); ctx.fill(); }
+  else { ctx.fillRect(-7, -16, 5, 16); ctx.fillRect(2, -16, 5, 16); }
+  ctx.fillStyle = kind === 'police' ? '#1a2a4a' : kind === 'female' ? '#d6527a' : kind === 'child' ? '#ffcc33' : '#3b7fd6';
+  ctx.beginPath(); ctx.moveTo(-9, -16); ctx.lineTo(9, -16); ctx.lineTo(7, -34); ctx.lineTo(-7, -34); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f0c090'; ctx.beginPath(); ctx.arc(0, -39, 6, 0, 7); ctx.fill();
+  if (kind === 'female') { ctx.fillStyle = '#4a3220'; ctx.beginPath(); ctx.arc(0, -41, 7, 3.4, 6.0); ctx.fill(); }
+  else if (kind === 'police') { ctx.fillStyle = '#15223c'; ctx.beginPath(); ctx.ellipse(0, -45, 8, 4, 0, 0, 7); ctx.fill(); ctx.fillRect(-8, -46, 16, 3); }
+  else if (!isChild) { ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.arc(0, -42, 6.2, 3.3, 6.1); ctx.fill(); }
+  if (isChild) {
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(8, -34); ctx.lineTo(16, -56); ctx.stroke();
+    ctx.fillStyle = '#ff5050'; ctx.beginPath(); ctx.arc(16, -60, 7, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+const INSECT_SPRITE_H = { bee: 16, fly: 16, dragonfly: 14, moth: 20 };
+const INSECT_WOBBLE_HZ = { bee: 9, fly: 9, dragonfly: 14, moth: 5 };
+function drawInsect(i) {
+  const img = spriteFor(i.kind);
+  if (img) {
+    ctx.save(); ctx.translate(i.x, i.cy);
+    ctx.rotate(Math.sin(G.time * INSECT_WOBBLE_HZ[i.kind] + i.ph) * 0.12);
+    drawSprite(img, 0, 0, INSECT_SPRITE_H[i.kind]);
+    ctx.restore();
+    return;
+  }
+  if (i.kind === 'dragonfly') return drawDragonfly(i);
+  if (i.kind === 'moth') return drawMoth(i);
+  if (i.kind === 'bee') return drawBee(i);
+  return drawFly(i);
+}
+function drawBee(i) {
+  ctx.save(); ctx.translate(i.x, i.cy);
+  const w = Math.abs(Math.sin(G.time * 55 + i.ph));
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.ellipse(-1, -5, 6, 2 + w * 4, -0.4, 0, 7); ctx.ellipse(3, -5, 5, 2 + w * 4, 0.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f0c030'; ctx.fillRect(-2, -4, 3, 8); ctx.fillRect(3, -3.5, 2.5, 7);
+  ctx.restore();
+}
+function drawFly(i) {
+  ctx.save(); ctx.translate(i.x, i.cy);
+  const w = Math.abs(Math.sin(G.time * 55 + i.ph));
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.ellipse(-1, -5, 6, 2 + w * 4, -0.4, 0, 7); ctx.ellipse(3, -5, 5, 2 + w * 4, 0.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1a2a1a'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawDragonfly(i) {
+  ctx.save(); ctx.translate(i.x, i.cy);
+  const w = Math.abs(Math.sin(G.time * 40 + i.ph));
+  ctx.fillStyle = 'rgba(180,255,255,.55)';
+  ctx.beginPath();
+  ctx.ellipse(-2, -2, 12, 3 + w * 2, -0.15, 0, 7); ctx.ellipse(-2, 2, 12, 3 + w * 2, 0.15, 0, 7);
+  ctx.ellipse(4, -2, 9, 2.5 + w * 1.5, -0.1, 0, 7); ctx.ellipse(4, 2, 9, 2.5 + w * 1.5, 0.1, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = '#1e8a6e'; ctx.beginPath(); ctx.ellipse(2, 0, 11, 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#145c48'; ctx.beginPath(); ctx.ellipse(-9, 0, 3.5, 3, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawMoth(i) {
+  ctx.save(); ctx.translate(i.x, i.cy);
+  const w = 0.6 + 0.4 * Math.abs(Math.sin(G.time * 10 + i.ph));
+  ctx.fillStyle = '#e8975a';
+  ctx.beginPath();
+  ctx.ellipse(-4, -3, 9 * w, 7 * w, -0.5, 0, 7); ctx.ellipse(4, -3, 9 * w, 7 * w, 0.5, 0, 7);
+  ctx.ellipse(-3, 4, 6 * w, 5 * w, -0.6, 0, 7); ctx.ellipse(3, 4, 6 * w, 5 * w, 0.6, 0, 7);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(-5, -4, 2.2 * w, 0, 7); ctx.arc(5, -4, 2.2 * w, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.ellipse(0, 0, 3, 6, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawBird() {
+  const b = G.bird;
+  ctx.save(); ctx.translate(b.x, b.y);
+  ctx.rotate(clamp(b.vy / 500, -0.5, 0.9));
+  const img = spriteFor('bird');
+  if (img) { drawSprite(img, 0, 0, 24); ctx.restore(); return; }
+  ctx.fillStyle = '#d9dde2'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-25, -5); ctx.lineTo(-23, 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#9aa4ad'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 16, 11, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(-3, -1); ctx.rotate(b.flap > 0 ? -0.9 : 0.3 + Math.sin(G.time * 8) * 0.08);
+  ctx.fillStyle = '#9aa4ad'; ctx.beginPath(); ctx.ellipse(-6, 0, 12, 5, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(14, -3); ctx.lineTo(24, 0); ctx.lineTo(14, 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(7, -4, 2.3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(7.7, -4.7, 0.8, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function txt(s, x, y, size, color, align) {
+  ctx.font = 'bold ' + size + 'px system-ui, sans-serif';
+  ctx.textAlign = align || 'center'; ctx.fillStyle = color || '#fff';
+  ctx.fillText(s, x, y);
+}
+function hud() {
+  const g = G;
+  // energy
+  const e = g.energy / CFG.ENERGY_MAX;
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(10, 12, 176, 46);
+  ctx.fillStyle = e > 0.5 ? '#5fd35f' : e > 0.25 ? '#f0c030' : (Math.floor(g.time * 6) % 2 ? '#ff4040' : '#a02020');
+  ctx.fillRect(16, 18, 164 * e, 14);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(16, 18, 164, 14);
+  txt('ENERGY', 98, 29.5, 10, '#000');
+  // ammo
+  txt('AMMO', 16, 50, 10, '#fff', 'left');
+  for (let i = 0; i < CFG.AMMO_MAX; i++) {
+    const x = 70 + i * 20;
+    const filled = i < g.ammoQueue.length;
+    const scale = filled ? g.ammoQueue[i] : 1;
+    const r = 6 * (1 + (scale - 1) * 0.25); // the back-of-queue bomb visibly grows as it's fed more insects
+    ctx.beginPath(); ctx.arc(x, 46, r, 0, 7);
+    if (filled) { ctx.fillStyle = '#e8e8e8'; ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(x - r * 0.3, 44, 2, 0, 7); ctx.fill(); }
+    else { ctx.strokeStyle = g.noAmmo > 0 ? '#ff5050' : 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  // score
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - 170, 12, 160, 46);
+  txt(String(Math.floor(g.score)), W - 20, 36, 24, '#fff', 'right');
+  txt('BEST ' + currentBest() + (settings.childsPlay ? " (Child's Play)" : ''), W - 20, 52, 11, '#ffe066', 'right');
+  // level progress
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, 5);
+  ctx.fillStyle = '#ffe066'; ctx.fillRect(0, 0, W * Math.min(1, g.levelDist / CFG.LEVEL_LEN), 5);
+  txt('LEVEL ' + g.level, W / 2, 24, 13, '#fff');
+}
+function drawPoop(p) {
+  const r = 5 * (p.scale || 1); // teardrop: pointed trailing top, rounded leading bottom, like a falling raindrop
+  ctx.fillStyle = '#f0f0f0';
+  ctx.strokeStyle = 'rgba(110,110,110,.55)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y - r * 1.6);
+  ctx.bezierCurveTo(p.x + r * 1.1, p.y - r * 0.4, p.x + r * 0.9, p.y + r * 0.8, p.x, p.y + r * 0.8);
+  ctx.bezierCurveTo(p.x - r * 0.9, p.y + r * 0.8, p.x - r * 1.1, p.y - r * 0.4, p.x, p.y - r * 1.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+function overlay(lines) {
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
+  for (const l of lines) txt(l.s, W / 2, l.y, l.size, l.color || '#fff');
+}
+function render() {
+  fitCanvas();
+  const k = cv.width / W;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawBackground();
+  for (const s of G.splats) { const sc = s.scale || 1; ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.ellipse(s.x, GROUND_Y + 2, 9 * sc, 3 * sc, 0, 0, 7); ctx.fill(); }
+  for (const o of G.ground) drawGroundObj(o);
+  for (const i of G.insects) drawInsect(i);
+  for (const p of G.poops) drawPoop(p);
+  drawBird();
+  for (const p of G.parts) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const t of G.texts) { ctx.globalAlpha = clamp(t.life, 0, 1); txt(t.s, t.x, t.y, 18, t.color); }
+  ctx.globalAlpha = 1;
+
+  if (state !== 'title') hud();
+  if (state === 'play' && G.banner > 0) { ctx.globalAlpha = Math.min(1, G.banner); txt(G.bannerText, W / 2, 110, 40, '#fff'); ctx.globalAlpha = 1; }
+
+  if (state === 'title') {
+    overlay([
+      { s: 'CRAPPY BIRD', y: 150, size: 54, color: '#ffe066' },
+      { s: 'Catch insects to reload. Bomb cars & people for points. Never a child!', y: 200, size: 16 },
+      { s: 'SPACE / tap left = flap     ↓ or X / tap right = drop', y: 240, size: 18 },
+      { s: formatBest('Best:', currentBestRec()) + (settings.childsPlay ? " — Child's Play" : ''), y: 280, size: 18, color: '#8dff8d' },
+      { s: 'Press space or tap to start', y: 330, size: 22 }
+    ]);
+  } else if (state === 'dead') {
+    overlay([
+      { s: G.reason.toUpperCase() + '!', y: 130, size: 44, color: '#ff7a7a' },
+      { s: 'Score ' + Math.floor(G.score) + (G.newBest ? '  — new best!' : ''), y: 185, size: 28 },
+      { s: 'Level ' + G.level + '   Insects ' + G.caught + '   Hits ' + G.hits, y: 225, size: 18 },
+      { s: G.tuned ? 'Tuned run — not counted for best' : formatBest('Best', G.childsPlay ? bestChildsPlayRec : bestRec), y: 255, size: 18, color: G.tuned ? '#ff9f4a' : '#ffe066' },
+      { s: G.deadTimer > 0.6 ? 'Press space or tap to try again' : '', y: 315, size: 22 }
+    ]);
+  } else if (paused) {
+    overlay([{ s: 'PAUSED', y: 215, size: 44 }, { s: 'Press any key or tap to resume', y: 260, size: 18 }]);
+  }
+  drawUpdateBar();
+}
+function drawUpdateBar() {
+  if (!updateAvailable || state === 'play') return;
+  ctx.fillStyle = '#1b2a22'; ctx.fillRect(0, 0, W, CFG.UPDATE_BAR_H);
+  txt('Update available — tap here to refresh', W / 2, CFG.UPDATE_BAR_H - 7, 13, '#ffe066');
+}
+
+/* ================= LOOP ================= */
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(0.033, last ? (ts - last) / 1000 : 0);
+  last = ts;
+  if (state === 'title') { G.world += 60 * dt; G.time += dt; G.bird.y = H * 0.4 + Math.sin(G.time * 2) * 10; }
+  else if (!paused) { if (state === 'play') updatePlay(dt); else updateDead(dt); }
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
